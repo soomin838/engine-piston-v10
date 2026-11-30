@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>엔진 피스톤 스튜디오 · F1 V10 체험판</title>
+<style>
+  :root {
+    color-scheme: dark;
+    font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #e8edf3;
+    background: #101419;
+    --muted: #a2afbd;
+    --line: #303b47;
+    --green: #6be6a9;
+    --orange: #f8ad67;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; }
+  main { max-width: 1170px; margin: auto; }
+  header { margin-bottom: 18px; }
+  header p + p { margin-top: 5px; }
+  h1 { margin: 0 0 14px; font-size: clamp(24px, 4vw, 35px); letter-spacing: -.04em; }
+  h2 { margin: 0 0 14px; font-size: 19px; letter-spacing: -.025em; }
+  p { margin: 0; }
+  section { background: #191f27; border: 1px solid var(--line); border-radius: 14px; padding: 19px; min-width: 0; }
+  .workspace { display: grid; grid-template-columns: minmax(300px, 365px) minmax(0, 1fr); gap: 14px; align-items: start; }
+  .left { grid-area: 1 / 1; display: grid; gap: 14px; }
+  .timeline { grid-area: 1 / 2; }
+  .timeline-tools .primary { margin-right: 3px; }
+  .gauge { display: block; width: min(215px, 100%); margin: -12px auto 0; }
+  #rpm { font-weight: 750; font-size: 24px; fill: #eef6f3; font-variant-numeric: tabular-nums; }
+  .gauge-unit { font-size: 9px; fill: #a3b5c1; letter-spacing: .13em; }
+  .gauge-label { font-size: 8px; fill: #a3b5c1; }
+  #needle { stroke: var(--green); stroke-width: 2.5; stroke-linecap: round; }
+  .range { display: grid; grid-template-columns: 74px minmax(0, 1fr) 56px; gap: 8px; align-items: center; padding: 5px 0; font-size: 13px; }
+  .range input { width: 100%; min-width: 0; margin: 0; accent-color: var(--green); }
+  .range.load input { accent-color: var(--orange); }
+  .effects { display: grid; gap: 6px; border-top: 1px solid #2d3946; margin-top: 8px; padding-top: 10px; }
+  .effect { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .effect input { margin: 0; accent-color: var(--green); }
+  .range:has(input:disabled) { opacity: .55; }
+  output { color: #c3d1dd; font-variant-numeric: tabular-nums; text-align: right; }
+  .select { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 13px; }
+  button, input[type=number] {
+    border: 1px solid #394756; border-radius: 8px; padding: 8px 11px; line-height: 1.25;
+    background: #252f3a; color: #e8edf3; font: inherit; font-size: 13px;
+  }
+  button { cursor: pointer; font-weight: 650; }
+  button:hover:not(:disabled) { background: #303d4c; }
+  button:disabled { opacity: .45; cursor: default; }
+  .primary { color: #10271b; background: var(--green); border-color: var(--green); }
+  .primary:hover:not(:disabled) { background: #99f7c7; }
+  .record { color: #ffacaa; }
+  .actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+  .live-actions { margin-top: 10px; }
+  canvas:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  .muted, .status { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .status { margin-top: 8px; }
+  #engine-note:empty, #engine-reference:empty { display: none; }
+  .firing-order { align-items: baseline; margin: 0; }
+  .firing-order span { flex-shrink: 0; }
+  .firing-order output { line-height: 1.45; }
+  #engine-reference { margin: 0 0 8px; text-align: right; }
+  .section-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .section-header h2 { margin: 0; }
+  .timeline-tools { margin: 13px 0 10px; }
+  .duration { display: flex; gap: 7px; align-items: center; font-size: 13px; }
+  .duration input { width: 78px; background: #141a21; }
+  .graph { margin: 13px 0 0; }
+  .graph h3 { margin: 0 0 5px; font-size: 13px; font-weight: 650; color: var(--green); }
+  .graph + .graph h3 { color: var(--orange); }
+  canvas { display: block; width: 100%; height: 160px; background: #10171e; border: 1px solid #293541; border-radius: 8px; cursor: crosshair; touch-action: none; }
+  #load-graph { height: 125px; }
+  .export { margin-top: 14px; }
+  a[download] { color: var(--green); font-size: 13px; }
+  audio { width: 100%; margin-top: 12px; height: 39px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 780px) {
+    body { padding: 14px; }
+    .workspace { grid-template-columns: 1fr; }
+    .timeline, .left { grid-area: auto; }
+    .left { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 570px) {
+    .left { grid-template-columns: 1fr; }
+    section { padding: 14px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>엔진 피스톤 스튜디오</h1>
+    <p>F1 V10 · 후적음과 팝콘음</p>
+    <p id="source-status" class="muted" role="status">기본 배기음을 불러오는 중…</p>
+  </header>
+  <div class="workspace">
+    <section class="timeline" aria-labelledby="timeline-title">
+      <div class="section-header">
+        <h2 id="timeline-title">시간 그래프</h2>
+        <label class="duration" for="duration">길이 <input id="duration" type="number" min="0.1" max="60" step="0.01" value="14">초</label>
+      </div>
+      <div class="actions timeline-tools">
+        <button id="preview-curve" class="primary" disabled>▶ 그래프 재생</button>
+        <button id="demo-curve">시연 그래프 복원</button>
+        <button id="example" title="누를 때마다 F1 주행 곡선을 새로 생성">가속·변속 예시</button>
+        <button id="flat">현재 RPM·부하로 채우기</button>
+        <span id="suggestion-status" class="muted" role="status"></span>
+      </div>
+      <p id="graph-help" class="muted">그래프를 재생한 뒤 RPM과 부하 곡선을 드래그해 바꿔보세요.</p>
+      <div class="graph">
+        <h3>RPM</h3>
+        <canvas id="rpm-graph" tabindex="0" aria-label="시간별 RPM 그래프" aria-describedby="graph-help"></canvas>
+      </div>
+      <div class="graph">
+        <h3>부하 (%)</h3>
+        <canvas id="load-graph" tabindex="0" aria-label="시간별 부하 그래프" aria-describedby="graph-help"></canvas>
+      </div>
+      <div class="actions export">
+        <button id="render-wav">믹스 WAV 저장</button>
+        <button id="render-stems">STEM ZIP 저장</button>
+      </div>
+      <audio id="preview" controls preload="metadata" aria-label="렌더한 엔진 오디오" hidden></audio>
+      <p id="render-status" class="status" role="status"></p>
+      <a id="timeline-download" download hidden>그래프 렌더 다시 받기</a>
+    </section>
+    <div class="left">
+      <section aria-labelledby="live-title">
+        <h2 id="live-title">실시간</h2>
+        <svg class="gauge" viewBox="0 0 240 150" role="img" aria-label="RPM 게이지">
+          <path d="M35 120 A85 85 0 0 1 205 120" fill="none" stroke="#344150" stroke-width="9" stroke-linecap="round"/>
+          <path id="arc" d="M35 120 A85 85 0 0 1 205 120" fill="none" stroke="#6be6a9" stroke-width="3" stroke-linecap="round" stroke-dasharray="267"/>
+          <line id="needle" x1="120" y1="120" x2="120" y2="49"/>
+          <circle cx="120" cy="120" r="5" fill="#6be6a9"/>
+          <text id="rpm" x="120" y="91" text-anchor="middle" stroke="#191f27" stroke-width="5" paint-order="stroke">0</text>
+          <text class="gauge-unit" x="120" y="107" text-anchor="middle">RPM</text>
+          <text class="gauge-label" x="35" y="138" text-anchor="middle">0</text>
+          <text class="gauge-label" x="205" y="138" text-anchor="middle">12,000</text>
+        </svg>
+        <label class="range" for="rate">RPM <input id="rate" type="range" min="0" max="12000" step="10" value="3100"><output id="rate-value" for="rate"></output></label>
+        <label class="range load" for="load">부하 <input id="load" type="range" min="0" max="100" value="35" data-unit="%"><output id="load-value" for="load"></output></label>
+        <div class="actions live-actions">
+          <button class="primary" id="play">▶ 재생</button>
+          <button id="stop" disabled>■ 정지</button>
+          <button class="record" id="record">● 실시간 녹음</button>
+        </div>
+        <p id="live-status" class="status" role="status"></p>
+        <a id="live-download" download hidden>실시간 STEM ZIP 저장</a>
+      </section>
+      <section id="engine-settings" aria-labelledby="sound-title">
+        <div class="section-header">
+          <h2 id="sound-title">엔진 세팅</h2>
+          <button id="reset-settings" type="button" aria-label="엔진 세팅 초기화">초기화</button>
+        </div>
+        <p class="select"><span>엔진 형식</span><strong>F1 스타일 V10</strong></p>
+        <p class="select firing-order"><span id="firing-label">점화 순서</span>
+          <output id="firing-order" aria-labelledby="firing-label"></output>
+        </p>
+        <p id="engine-reference" class="muted"></p>
+        <p id="engine-note" class="muted" role="status"></p>
+        <label class="range" for="cylinder">실린더 <input id="cylinder" type="range" min="0" max="100" value="22" data-unit="%"><output id="cylinder-value" for="cylinder"></output></label>
+        <label class="range" for="exhaust">배기 <input id="exhaust" type="range" min="0" max="100" value="92" data-unit="%"><output id="exhaust-value" for="exhaust"></output></label>
+        <label class="range" for="body">차체 진동 <input id="body" type="range" min="0" max="100" value="0" data-unit="%"><output id="body-value" for="body"></output></label>
+        <label class="range" for="intake">흡기 <input id="intake" type="range" min="0" max="100" value="0" data-unit="%"><output id="intake-value" for="intake"></output></label>
+        <label class="range" for="exhaustHz">배기 공명 <input id="exhaustHz" type="range" min="55" max="400" value="145" data-unit=" Hz"><output id="exhaustHz-value" for="exhaustHz"></output></label>
+        <label class="range" for="bodyHz">차체 공명 <input id="bodyHz" type="range" min="35" max="240" value="90" data-unit=" Hz"><output id="bodyHz-value" for="bodyHz"></output></label>
+        <label class="range" for="variation">랜덤 변주 <input id="variation" type="range" min="0" max="100" value="20" data-unit="%"><output id="variation-value" for="variation"></output></label>
+        <div class="effects">
+          <label class="effect"><input id="afterfire" type="checkbox" checked>후적음 · 가속 페달을 뗄 때</label>
+          <label class="effect"><input id="limiter" type="checkbox">리미터 · 점화 컷</label>
+          <label class="range" for="limitRpm">리밋 RPM <input id="limitRpm" type="range" min="1000" max="12000" step="50" value="11500" disabled><output id="limitRpm-value" for="limitRpm"></output></label>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<script type="module" src="./engine-player.js"></script>
+</body>
+</html>
