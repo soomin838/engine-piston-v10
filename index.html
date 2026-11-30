@@ -75,6 +75,13 @@
   #load-graph { height: 125px; }
   .export { margin-top: 14px; }
   a[download] { color: var(--green); font-size: 13px; }
+  .project-link { display: inline-block; color: var(--green); font-size: 13px; margin-top: 8px; }
+  .project-notes { margin-top: 14px; padding: clamp(19px, 3vw, 30px); }
+  .project-notes > p { max-width: 62ch; margin-bottom: 18px; }
+  .project-notes p { color: var(--muted); line-height: 1.7; word-break: keep-all; }
+  .project-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .project-details article { border-top: 1px solid var(--line); padding-top: 12px; }
+  .project-details h3 { margin: 0 0 7px; font-size: 15px; }
   audio { width: 100%; margin-top: 12px; height: 39px; }
   [hidden] { display: none !important; }
   @media (max-width: 780px) {
@@ -84,7 +91,7 @@
     .left { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 570px) {
-    .left { grid-template-columns: 1fr; }
+    .left, .project-details { grid-template-columns: 1fr; }
     section { padding: 14px; }
   }
 </style>
@@ -93,7 +100,8 @@
 <main>
   <header>
     <h1>엔진 피스톤 스튜디오</h1>
-    <p>F1 V10 · 후적음과 팝콘음</p>
+    <p>F1 스타일 V10 엔진음 웹 체험판</p>
+    <a class="project-link" href="#project-notes">제작 과정 보기 ↓</a>
     <p id="source-status" class="muted" role="status">기본 배기음을 불러오는 중…</p>
   </header>
   <div class="workspace">
@@ -175,6 +183,24 @@
       </section>
     </div>
   </div>
+  <section class="project-notes" id="project-notes" aria-labelledby="project-notes-title">
+    <h2 id="project-notes-title">제작 과정</h2>
+    <p>장면의 가속과 변속 타이밍에 맞춰 엔진음을 만들기 위해 제작했습니다. RPM과 부하를 각각 그래프로 편집해, 회전수가 올라가는 구간과 가속 페달을 떼는 순간을 따로 조정할 수 있게 했습니다.</p>
+    <div class="project-details">
+      <article>
+        <h3>점화 간격으로 RPM 표현</h3>
+        <p>녹음에서 짧은 펄스를 잘라 V10의 점화 순서에 맞춰 재생했습니다. RPM이 높아질수록 펄스 간격을 좁히고, 고회전에서는 샘플의 끝을 짧게 페이드해 소리가 겹쳐 뭉치는 것을 줄였습니다.</p>
+      </article>
+      <article>
+        <h3>가속에서 감속으로 넘어가는 소리</h3>
+        <p>샘플 레이어에 오픈소스 물리 모델의 배기·흡기·차체 진동을 섞었습니다. 높은 RPM에서 부하가 급격히 떨어지는 순간을 감지해 스로틀 입력을 잠깐 닫고, 배기에서 후적음이 들리도록 조정했습니다.</p>
+      </article>
+      <article>
+        <h3>편집에 쓸 수 있는 출력</h3>
+        <p>실시간 조작과 그래프 재생에 같은 오디오 처리 코드를 사용했습니다. 정해진 타이밍의 소리는 믹스 WAV나 실린더별·배기·흡기·차체 진동 스템으로 저장해 DAW에서 이어서 편집할 수 있습니다.</p>
+      </article>
+    </div>
+  </section>
 </main>
 <script type="module" src="./engine-player.js"></script>
 </body>
