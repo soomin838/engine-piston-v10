@@ -97,10 +97,6 @@ function physicalProfile(revforge, layout) {
   return {sound, bytes, setup};
 }
 
-export function stereoPlanes(count, frames) {
-  return Array.from({length: count}, () => [new Float32Array(frames), new Float32Array(frames)]);
-}
-
 export function dampRecordedTails(samples, cylinderCount) {
   const amount = (MAX_CYLINDERS - cylinderCount) / (MAX_CYLINDERS - 1);
   if (amount <= 0) return samples;
@@ -262,7 +258,6 @@ export class Engine {
       eq, eqRate: eq ? 1 - Math.exp(-2 * Math.PI * eqHz / SAMPLE_RATE) : 0,
       stereo: width, lowL: 0, lowR: 0, eqL: 0, eqR: 0, toneL: 0, toneR: 0,
     });
-    // A short release also bounds overlap when the RPM jumps mid-tail.
     if (this.voices.length > 56) {
       const oldest = this.voices.find(voice => voice.duration - voice.age > 240);
       if (oldest) {
@@ -272,7 +267,7 @@ export class Engine {
     }
   }
 
-  process(stems, mix, frames, rpmFrom, rpmTo, loadFrom, loadTo) {
+  process(mix, frames, rpmFrom, rpmTo, loadFrom, loadTo) {
     const exhaustIndex = this.count;
     const bodyIndex = exhaustIndex + 1;
     const intakeIndex = bodyIndex + 1;
@@ -378,7 +373,6 @@ export class Engine {
 
       const dryL = this.dualExhaust ? .78 * exhaustA[frame] + .22 * exhaustB[frame] : exhaustA[frame];
       const dryR = this.dualExhaust ? .78 * exhaustB[frame] + .22 * exhaustA[frame] : dryL;
-      // Damp the simulated muffler hiss on the exhaust bus.
       this.exhaustLowL += (dryL - this.exhaustLowL) * exhaustDampingRate;
       this.exhaustLowR += (dryR - this.exhaustLowR) * exhaustDampingRate;
       left[exhaustIndex] = (.28 * dryL + .72 * this.exhaustLowL + .4 * toneL.next(dryL)) * exhaustGain;
@@ -401,12 +395,6 @@ export class Engine {
       this.outputGain = Math.min(targetGain, this.outputGain + (levelGain - this.outputGain) * .00055);
       mix[0][frame] = sumL * this.outputGain;
       mix[1][frame] = sumR * this.outputGain;
-      if (stems) {
-        for (let track = 0; track < this.trackCount; track++) {
-          stems[track][0][frame] = left[track] * this.outputGain;
-          stems[track][1][frame] = right[track] * this.outputGain;
-        }
-      }
     }
     const power = leveling * (mixEnergy / frames) + (1 - leveling) * referencePower;
     this.mixPower += (power - this.mixPower) * (1 - Math.exp(-seconds / .18));

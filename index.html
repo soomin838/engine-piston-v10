@@ -52,10 +52,8 @@
   button:disabled { opacity: .45; cursor: default; }
   .primary { color: #10271b; background: var(--green); border-color: var(--green); }
   .primary:hover:not(:disabled) { background: #99f7c7; }
-  .record { color: #ffacaa; }
   .actions { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
   .live-actions { margin-top: 10px; }
-  canvas:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   .muted, .status { color: var(--muted); font-size: 13px; line-height: 1.5; }
   .status { margin-top: 8px; }
   #engine-note:empty, #engine-reference:empty { display: none; }
@@ -66,22 +64,13 @@
   .section-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
   .section-header h2 { margin: 0; }
   .timeline-tools { margin: 13px 0 10px; }
-  .duration { display: flex; gap: 7px; align-items: center; font-size: 13px; }
-  .duration input { width: 78px; background: #141a21; }
   .graph { margin: 13px 0 0; }
   .graph h3 { margin: 0 0 5px; font-size: 13px; font-weight: 650; color: var(--green); }
   .graph + .graph h3 { color: var(--orange); }
-  canvas { display: block; width: 100%; height: 160px; background: #10171e; border: 1px solid #293541; border-radius: 8px; cursor: crosshair; touch-action: none; }
+  canvas { display: block; width: 100%; height: 160px; background: #10171e; border: 1px solid #293541; border-radius: 8px; }
   #load-graph { height: 125px; }
   .export { margin-top: 14px; }
   a[download] { color: var(--green); font-size: 13px; }
-  .project-link { display: inline-block; color: var(--green); font-size: 13px; margin-top: 8px; }
-  .project-notes { margin-top: 14px; padding: clamp(19px, 3vw, 30px); }
-  .project-notes > p { max-width: 62ch; margin-bottom: 18px; }
-  .project-notes p { color: var(--muted); line-height: 1.7; word-break: keep-all; }
-  .project-details { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
-  .project-details article { border-top: 1px solid var(--line); padding-top: 12px; }
-  .project-details h3 { margin: 0 0 7px; font-size: 15px; }
   audio { width: 100%; margin-top: 12px; height: 39px; }
   [hidden] { display: none !important; }
   @media (max-width: 780px) {
@@ -91,7 +80,7 @@
     .left { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 570px) {
-    .left, .project-details { grid-template-columns: 1fr; }
+    .left { grid-template-columns: 1fr; }
     section { padding: 14px; }
   }
 </style>
@@ -101,34 +90,27 @@
   <header>
     <h1>엔진 피스톤 스튜디오</h1>
     <p>F1 스타일 V10 엔진음 웹 체험판</p>
-    <a class="project-link" href="#project-notes">제작 과정 보기 ↓</a>
     <p id="source-status" class="muted" role="status">기본 배기음을 불러오는 중…</p>
   </header>
   <div class="workspace">
     <section class="timeline" aria-labelledby="timeline-title">
       <div class="section-header">
         <h2 id="timeline-title">시간 그래프</h2>
-        <label class="duration" for="duration">길이 <input id="duration" type="number" min="0.1" max="60" step="0.01" value="14">초</label>
       </div>
       <div class="actions timeline-tools">
         <button id="preview-curve" class="primary" disabled>▶ 그래프 재생</button>
-        <button id="demo-curve">시연 그래프 복원</button>
-        <button id="example" title="누를 때마다 F1 주행 곡선을 새로 생성">가속·변속 예시</button>
-        <button id="flat">현재 RPM·부하로 채우기</button>
-        <span id="suggestion-status" class="muted" role="status"></span>
       </div>
-      <p id="graph-help" class="muted">그래프를 재생한 뒤 RPM과 부하 곡선을 드래그해 바꿔보세요.</p>
+      <p id="graph-help" class="muted">14초 가속·변속 예시의 RPM과 부하 변화를 확인하고 재생할 수 있습니다.</p>
       <div class="graph">
         <h3>RPM</h3>
-        <canvas id="rpm-graph" tabindex="0" aria-label="시간별 RPM 그래프" aria-describedby="graph-help"></canvas>
+        <canvas id="rpm-graph" aria-label="14초 예시의 시간별 RPM 그래프" aria-describedby="graph-help"></canvas>
       </div>
       <div class="graph">
         <h3>부하 (%)</h3>
-        <canvas id="load-graph" tabindex="0" aria-label="시간별 부하 그래프" aria-describedby="graph-help"></canvas>
+        <canvas id="load-graph" aria-label="14초 예시의 시간별 부하 그래프" aria-describedby="graph-help"></canvas>
       </div>
       <div class="actions export">
         <button id="render-wav">믹스 WAV 저장</button>
-        <button id="render-stems">STEM ZIP 저장</button>
       </div>
       <audio id="preview" controls preload="metadata" aria-label="렌더한 엔진 오디오" hidden></audio>
       <p id="render-status" class="status" role="status"></p>
@@ -152,10 +134,8 @@
         <div class="actions live-actions">
           <button class="primary" id="play">▶ 재생</button>
           <button id="stop" disabled>■ 정지</button>
-          <button class="record" id="record">● 실시간 녹음</button>
         </div>
         <p id="live-status" class="status" role="status"></p>
-        <a id="live-download" download hidden>실시간 STEM ZIP 저장</a>
       </section>
       <section id="engine-settings" aria-labelledby="sound-title">
         <div class="section-header">
@@ -183,24 +163,6 @@
       </section>
     </div>
   </div>
-  <section class="project-notes" id="project-notes" aria-labelledby="project-notes-title">
-    <h2 id="project-notes-title">제작 과정</h2>
-    <p>장면의 가속과 변속 타이밍에 맞춰 엔진음을 만들기 위해 제작했습니다. RPM과 부하를 각각 그래프로 편집해, 회전수가 올라가는 구간과 가속 페달을 떼는 순간을 따로 조정할 수 있게 했습니다.</p>
-    <div class="project-details">
-      <article>
-        <h3>점화 간격으로 RPM 표현</h3>
-        <p>녹음에서 짧은 펄스를 잘라 V10의 점화 순서에 맞춰 재생했습니다. RPM이 높아질수록 펄스 간격을 좁히고, 고회전에서는 샘플의 끝을 짧게 페이드해 소리가 겹쳐 뭉치는 것을 줄였습니다.</p>
-      </article>
-      <article>
-        <h3>가속에서 감속으로 넘어가는 소리</h3>
-        <p>샘플 레이어에 오픈소스 물리 모델의 배기·흡기·차체 진동을 섞었습니다. 높은 RPM에서 부하가 급격히 떨어지는 순간을 감지해 스로틀 입력을 잠깐 닫고, 배기에서 후적음이 들리도록 조정했습니다.</p>
-      </article>
-      <article>
-        <h3>편집에 쓸 수 있는 출력</h3>
-        <p>실시간 조작과 그래프 재생에 같은 오디오 처리 코드를 사용했습니다. 정해진 타이밍의 소리는 믹스 WAV나 실린더별·배기·흡기·차체 진동 스템으로 저장해 DAW에서 이어서 편집할 수 있습니다.</p>
-      </article>
-    </div>
-  </section>
 </main>
 <script type="module" src="./engine-player.js"></script>
 </body>
