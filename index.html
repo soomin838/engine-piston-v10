@@ -68,6 +68,8 @@
   .graph h3 { margin: 0 0 5px; font-size: 13px; font-weight: 650; color: var(--green); }
   .graph + .graph h3 { color: var(--orange); }
   canvas { display: block; width: 100%; height: 160px; background: #10171e; border: 1px solid #293541; border-radius: 8px; }
+  canvas.is-editing { cursor: crosshair; touch-action: none; }
+  canvas.is-editing:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
   #load-graph { height: 125px; }
   .export { margin-top: 14px; }
   a[download] { color: var(--green); font-size: 13px; }
@@ -99,15 +101,18 @@
       </div>
       <div class="actions timeline-tools">
         <button id="preview-curve" class="primary" disabled>▶ 그래프 재생</button>
+        <button id="edit-graph" type="button">그래프 편집</button>
+        <button id="save-graph" type="button" hidden>그래프 저장</button>
+        <button id="cancel-graph" type="button" hidden>취소</button>
       </div>
-      <p id="graph-help" class="muted">14초 가속·변속 예시의 RPM과 부하 변화를 확인하고 재생할 수 있습니다.</p>
+      <p id="graph-help" class="muted" role="status">14초 가속·변속 예시입니다.</p>
       <div class="graph">
         <h3>RPM</h3>
-        <canvas id="rpm-graph" aria-label="14초 예시의 시간별 RPM 그래프" aria-describedby="graph-help"></canvas>
+        <canvas id="rpm-graph" aria-label="시간별 RPM 그래프" aria-describedby="graph-help"></canvas>
       </div>
       <div class="graph">
         <h3>부하 (%)</h3>
-        <canvas id="load-graph" aria-label="14초 예시의 시간별 부하 그래프" aria-describedby="graph-help"></canvas>
+        <canvas id="load-graph" aria-label="시간별 부하 그래프" aria-describedby="graph-help"></canvas>
       </div>
       <div class="actions export">
         <button id="render-wav">믹스 WAV 저장</button>
@@ -164,6 +169,6 @@
     </div>
   </div>
 </main>
-<script type="module" src="./engine-player.js?v=2"></script>
+<script type="module" src="./engine-player.js?v=3"></script>
 </body>
 </html>

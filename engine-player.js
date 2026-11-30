@@ -29,6 +29,7 @@ let rendering = false;
 let previewURL;
 let previewKey;
 let timelineURL;
+let curvesBeforeEdit;
 
 const EXAMPLE_SECONDS = 14;
 
@@ -39,6 +40,7 @@ function refreshButtons() {
   byId('play').disabled = noSources || live || starting || loading || rendering;
   byId('stop').disabled = !live;
   for (const id of ['preview-curve', 'render-wav']) byId(id).disabled = noSources || rendering || loading || starting;
+  for (const id of ['edit-graph', 'save-graph', 'cancel-graph']) byId(id).disabled = rendering;
 }
 
 function resetMonitor() {
@@ -202,6 +204,7 @@ byId('play').onclick = startLive;
 byId('stop').onclick = stopLive;
 
 const GRAPH_POINTS = 601;
+const GRAPH_STORAGE_KEY = 'engine-piston-v10:graph:v1';
 const graphInsets = {left: 49, top: 12, right: 15, bottom: 24};
 
 function curveFrom(knots) {
@@ -229,9 +232,63 @@ class Graph {
     this.canvas = canvas;
     this.max = max;
     this.color = color;
+    this.cursor = 0;
     this.values = new Float32Array(GRAPH_POINTS);
     this.painter = new ResizeObserver(() => this.draw());
     this.painter.observe(canvas);
+    let previous;
+    const paint = event => {
+      const {left, top, width, height} = canvas.getBoundingClientRect();
+      const x = (event.clientX - left - graphInsets.left) / (width - graphInsets.left - graphInsets.right);
+      const y = (event.clientY - top - graphInsets.top) / (height - graphInsets.top - graphInsets.bottom);
+      const i = Math.round(clamp(x, 0, 1) * (GRAPH_POINTS - 1));
+      const value = 1 - clamp(y, 0, 1);
+      if (previous && previous[0] !== i) {
+        const [start, from] = previous;
+        for (let j = Math.min(start, i); j <= Math.max(start, i); j++) {
+          this.values[j] = from + (value - from) * (j - start) / (i - start);
+        }
+      } else {
+        this.values[i] = value;
+      }
+      previous = [i, value];
+      this.cursor = i;
+      if (previewURL) clearTimelinePreview();
+      this.draw();
+    };
+    canvas.onpointerdown = event => {
+      if (!curvesBeforeEdit || rendering || !event.isPrimary || event.button !== 0) return;
+      canvas.setPointerCapture(event.pointerId);
+      canvas.focus({preventScroll: true});
+      previous = undefined;
+      paint(event);
+    };
+    canvas.onpointermove = event => {
+      if (curvesBeforeEdit && !rendering && canvas.hasPointerCapture(event.pointerId)) paint(event);
+    };
+    canvas.onlostpointercapture = () => { previous = undefined; };
+    canvas.onkeydown = event => {
+      if (!curvesBeforeEdit || rendering) return;
+      const step = event.shiftKey ? 1 : 10;
+      switch (event.key) {
+        case 'ArrowLeft': this.cursor = Math.max(0, this.cursor - step); break;
+        case 'ArrowRight': this.cursor = Math.min(GRAPH_POINTS - 1, this.cursor + step); break;
+        case 'ArrowUp':
+        case 'ArrowDown': {
+          const change = (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? .01 : .05);
+          const next = clamp(this.values[this.cursor] + change, 0, 1);
+          for (let i = Math.max(0, this.cursor - step); i <= Math.min(GRAPH_POINTS - 1, this.cursor + step); i++) {
+            this.values[i] = next;
+          }
+          if (previewURL) clearTimelinePreview();
+          break;
+        }
+        default: return;
+      }
+      event.preventDefault();
+      this.draw();
+    };
+    canvas.onfocus = canvas.onblur = () => this.draw();
   }
 
   draw() {
@@ -285,15 +342,27 @@ class Graph {
       ctx.lineWidth = 1;
       ctx.stroke();
     }
+    if (curvesBeforeEdit && document.activeElement === canvas) {
+      const x = left + w * this.cursor / (GRAPH_POINTS - 1);
+      const y = top + h * (1 - this.values[this.cursor]);
+      ctx.beginPath();
+      ctx.arc(x, y, 4, 0, 2 * Math.PI);
+      ctx.fillStyle = '#eef5ff';
+      ctx.fill();
+    }
   }
 }
 
 const rpmGraph = new Graph(byId('rpm-graph'), MAX_RPM, '#6be6a9');
 const loadGraph = new Graph(byId('load-graph'), 100, '#f8ad67');
+const graphs = [rpmGraph, loadGraph];
+const graphHelp = byId('graph-help');
+const editGraph = byId('edit-graph');
+const saveGraph = byId('save-graph');
+const cancelGraph = byId('cancel-graph');
 
 function drawGraphs() {
-  rpmGraph.draw();
-  loadGraph.draw();
+  graphs.forEach(graph => graph.draw());
 }
 
 function drawExample() {
@@ -310,8 +379,58 @@ function drawExample() {
   ];
   rpmGraph.values = curveFrom(rpmKnots.map(([time, rpm]) => [time / EXAMPLE_SECONDS, rpm / MAX_RPM]));
   loadGraph.values = curveFrom(loadKnots.map(([time, load]) => [time / EXAMPLE_SECONDS, load / 100]));
+}
+
+function restoreSavedGraphs() {
+  try {
+    const curves = JSON.parse(localStorage.getItem(GRAPH_STORAGE_KEY));
+    if (!Array.isArray(curves) || curves.length !== graphs.length || !curves.every(values =>
+      Array.isArray(values) && values.length === GRAPH_POINTS &&
+      values.every(value => Number.isFinite(value) && value >= 0 && value <= 1))) return false;
+    graphs.forEach((graph, i) => { graph.values = Float32Array.from(curves[i]); });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function updateGraphEditor(message) {
+  const editing = Boolean(curvesBeforeEdit);
+  editGraph.hidden = editing;
+  saveGraph.hidden = cancelGraph.hidden = !editing;
+  for (const {canvas} of graphs) {
+    canvas.classList.toggle('is-editing', editing);
+    if (editing) canvas.tabIndex = 0;
+    else canvas.removeAttribute('tabindex');
+  }
+  graphHelp.textContent = message;
+  (editing ? rpmGraph.canvas : editGraph).focus({preventScroll: true});
   drawGraphs();
 }
+
+editGraph.onclick = () => {
+  curvesBeforeEdit = graphs.map(graph => graph.values);
+  graphs.forEach(graph => { graph.values = graph.values.slice(); });
+  updateGraphEditor('RPM과 부하 그래프를 클릭하거나 드래그해 곡선을 바꿔보세요. 방향키로도 조정할 수 있습니다.');
+};
+
+saveGraph.onclick = () => {
+  try {
+    localStorage.setItem(GRAPH_STORAGE_KEY, JSON.stringify(graphs.map(graph => Array.from(graph.values))));
+  } catch {
+    graphHelp.textContent = '이 브라우저에 그래프를 저장할 수 없습니다.';
+    return;
+  }
+  curvesBeforeEdit = undefined;
+  updateGraphEditor('그래프를 이 브라우저에 저장했습니다.');
+};
+
+cancelGraph.onclick = () => {
+  graphs.forEach((graph, i) => { graph.values = curvesBeforeEdit[i]; });
+  curvesBeforeEdit = undefined;
+  clearTimelinePreview();
+  updateGraphEditor('편집을 취소했습니다.');
+};
 
 function clearTimelinePreview() {
   player.pause();
@@ -448,6 +567,8 @@ async function renderTimeline(mode) {
 
 byId('preview-curve').onclick = () => renderTimeline('preview');
 byId('render-wav').onclick = () => renderTimeline('wav');
-drawExample();
+if (restoreSavedGraphs()) graphHelp.textContent = '이 브라우저에 저장한 14초 그래프입니다.';
+else drawExample();
+drawGraphs();
 updateControls();
 loadDemo();
