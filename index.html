@@ -40,7 +40,6 @@
   .effects { display: grid; gap: 6px; border-top: 1px solid #2d3946; margin-top: 8px; padding-top: 10px; }
   .effect { display: flex; align-items: center; gap: 8px; font-size: 13px; }
   .effect input { margin: 0; accent-color: var(--green); }
-  .range:has(input:disabled) { opacity: .55; }
   output { color: #c3d1dd; font-variant-numeric: tabular-nums; text-align: right; }
   .select { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 0; font-size: 13px; }
   button, input[type=number] {
@@ -162,13 +161,13 @@
         <label class="range" for="variation">랜덤 변주 <input id="variation" type="range" min="0" max="100" value="20" data-unit="%"><output id="variation-value" for="variation"></output></label>
         <div class="effects">
           <label class="effect"><input id="afterfire" type="checkbox" checked>후적음 · 가속 페달을 뗄 때</label>
-          <label class="effect"><input id="limiter" type="checkbox">리미터 · 점화 컷</label>
-          <label class="range" for="limitRpm">리밋 RPM <input id="limitRpm" type="range" min="1000" max="12000" step="50" value="11500" disabled><output id="limitRpm-value" for="limitRpm"></output></label>
+          <label class="effect"><input type="checkbox" checked disabled>리미터 · 점화 컷</label>
+          <label class="range" for="limitRpm">리밋 RPM <input id="limitRpm" type="range" min="1000" max="12000" step="50" value="11500"><output id="limitRpm-value" for="limitRpm"></output></label>
         </div>
       </section>
     </div>
   </div>
 </main>
-<script type="module" src="./engine-player.js?v=3"></script>
+<script type="module" src="./engine-player.js?v=4"></script>
 </body>
 </html>

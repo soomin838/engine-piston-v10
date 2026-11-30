@@ -9,7 +9,7 @@ const settings = () => ({
   cylinder: percent('cylinder'), exhaust: percent('exhaust'), body: percent('body'),
   intake: percent('intake'), variation: percent('variation'),
   exhaustHz: Number(byId('exhaustHz').value), bodyHz: Number(byId('bodyHz').value),
-  afterfire: byId('afterfire').checked, limiter: byId('limiter').checked,
+  afterfire: byId('afterfire').checked, limiter: true,
   limitRpm: Number(byId('limitRpm').value),
 });
 const sourceStatus = byId('source-status');
@@ -98,10 +98,8 @@ function updateControls() {
   for (const range of document.querySelectorAll('input[type=range]')) {
     byId(range.id + '-value').textContent = Number(range.value).toLocaleString('en-US') + (range.dataset.unit || '');
   }
-  const limiter = byId('limiter').checked;
-  byId('limitRpm').disabled = !limiter;
   const {rpm: requestedRpm} = controls();
-  const rpm = limiter ? Math.min(requestedRpm, Number(byId('limitRpm').value)) : requestedRpm;
+  const rpm = Math.min(requestedRpm, Number(byId('limitRpm').value));
   const ratio = rpm / MAX_RPM;
   byId('rpm').textContent = rpm.toLocaleString('en-US');
   byId('needle').setAttribute('transform', 'rotate(' + (-90 + ratio * 180) + ' 120 120)');
