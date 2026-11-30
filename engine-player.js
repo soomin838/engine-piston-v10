@@ -1,4 +1,4 @@
-import {Engine, MAX_CYLINDERS, MAX_RPM, SAMPLE_RATE, dampRecordedTails, engineLayout, firingIntervals, loadAudioBytes} from './engine-audio.js';
+import {Engine, MAX_CYLINDERS, MAX_RPM, SAMPLE_RATE, dampRecordedTails, engineLayout, firingIntervals, loadAudioBytes} from './engine-audio.js?v=2';
 import {loadRevforge} from './revforge/index.js';
 
 const byId = id => document.getElementById(id);
@@ -132,7 +132,7 @@ async function beginLive() {
   await context.resume();
   if (!monitor) {
     if (!workletReady) {
-      await context.audioWorklet.addModule('./engine-worklet.js');
+      await context.audioWorklet.addModule('./engine-worklet.js?v=2');
       workletReady = true;
     }
     const wasm = await loadAudioBytes();

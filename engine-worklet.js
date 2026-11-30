@@ -1,4 +1,4 @@
-import {Engine, SAMPLE_RATE} from './engine-audio.js';
+import {Engine, SAMPLE_RATE} from './engine-audio.js?v=2';
 import {Revforge} from './revforge/index.js';
 
 class EngineMonitor extends AudioWorkletProcessor {
