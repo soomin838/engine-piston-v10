@@ -152,7 +152,7 @@ async function beginLive() {
       monitor = null;
       live = false;
       liveReady?.reject(new Error('오디오 처리 오류'));
-      liveStatus.textContent = '오디오 처리 오류가 발생했습니다. 재생 버튼으로 다시 시작해 주세요.';
+      liveStatus.textContent = '오디오 처리 오류가 발생했습니다. 재생 버튼을 눌러 다시 시작해 주세요.';
       refreshButtons();
     };
     monitor.connect(context.destination);
@@ -409,7 +409,7 @@ function updateGraphEditor(message) {
 editGraph.onclick = () => {
   curvesBeforeEdit = graphs.map(graph => graph.values);
   graphs.forEach(graph => { graph.values = graph.values.slice(); });
-  updateGraphEditor('RPM과 부하 그래프를 클릭하거나 드래그해 곡선을 바꿔보세요. 방향키로도 조정할 수 있습니다.');
+  updateGraphEditor('RPM과 부하 그래프를 클릭하거나 드래그해 곡선을 바꿔 보세요. 방향키로도 조정할 수 있습니다.');
 };
 
 saveGraph.onclick = () => {
