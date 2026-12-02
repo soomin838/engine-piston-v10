@@ -32,6 +32,9 @@
   function attach(doc) {
     if (!doc || documents.has(doc)) return;
     documents.add(doc);
+    const touchStyle = doc.createElement('style');
+    touchStyle.textContent = `${controls},label{touch-action:manipulation}`;
+    doc.head?.append(touchStyle);
     doc.addEventListener('click', (event) => {
       if (!event.isTrusted || event.button !== 0) return;
       const control = event.composedPath().find((node) => node.matches?.(controls));
