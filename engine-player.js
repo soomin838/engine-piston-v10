@@ -152,7 +152,7 @@ async function beginLive() {
       monitor = null;
       live = false;
       liveReady?.reject(new Error('오디오 처리 오류'));
-      liveStatus.textContent = '오디오 처리 오류가 났어. 재생 버튼으로 다시 시작해줘.';
+      liveStatus.textContent = '오디오 처리 오류가 발생했습니다. 재생 버튼으로 다시 시작해 주세요.';
       refreshButtons();
     };
     monitor.connect(context.destination);
@@ -184,7 +184,7 @@ async function startLive() {
   try {
     await beginLive();
   } catch (error) {
-    liveStatus.textContent = '오디오를 시작할 수 없어. ' + error.message;
+    liveStatus.textContent = '오디오를 시작할 수 없습니다. ' + error.message;
   } finally {
     starting = false;
     refreshButtons();
@@ -554,7 +554,7 @@ async function renderTimeline(mode) {
     }
     renderStatus.textContent = (frames / SAMPLE_RATE) + '초 · 48 kHz / 24 bit WAV 준비 완료';
   } catch (error) {
-    renderStatus.textContent = '렌더에 실패했어. ' + error.message;
+    renderStatus.textContent = '렌더링에 실패했습니다. ' + error.message;
     console.error(error);
   } finally {
     engine?.destroy();
